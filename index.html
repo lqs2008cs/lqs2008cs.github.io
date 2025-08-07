@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>表内乘法练习题</title>
+    <style>
+        /* 全局样式 - 确保页面无滚动条并占据整个视口 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden; /* 关键：隐藏滚动条 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+            background-color: #f7f5f2; /* 模仿截图的背景色 */
+            color: #333;
+            display: flex; /* 使用 flex 布局垂直排列 header, main */
+            flex-direction: column;
+        }
+
+        /* 顶部导航栏 */
+        .header {
+            background-color: #3baf7d; /* 绿色背景 */
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0; /* 防止收缩 */
+        }
+
+        .header .left-section {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Logo 样式 */
+        .header .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-right: 30px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .header .logo .icon {
+            font-size: 28px;
+            line-height: 1;
+        }
+        .header .logo .text {
+            letter-spacing: 1px;
+        }
+
+        .header .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            font-size: 16px;
+            transition: opacity 0.3s ease;
+        }
+
+        .header .nav-links a:hover {
+            opacity: 0.8;
+        }
+
+        /* 主内容区域 - 练习题纸张效果 */
+        .main-content {
+            flex-grow: 1; /* 占据剩余空间 */
+            display: flex;
+            justify-content: center; /* 水平居中 */
+            align-items: center; /* 垂直居中 */
+            padding: 20px; /* 页面内容与视口边缘的间距 */
+            box-sizing: border-box;
+            overflow: hidden; /* 防止 main-content 内部出现滚动条 */
+        }
+
+        /* 用于屏幕显示的单个练习纸 */
+        .practice-sheet {
+            background-color: white;
+            /* 设定一个基础的像素尺寸，基于A4比例，这将是JS计算缩放的基准 */
+            width: 793px; /* 约210mm @ 96dpi */
+            height: 1122px; /* 约297mm @ 96dpi */
+            padding: 40px; /* 纸张内部的边距 */
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 5px;
+            box-sizing: border-box;
+            transform-origin: center center; /* 缩放时以中心点为原点 */
+            /* transform 由 JS 动态设置 */
+
+            /* 内部 Flex 布局，让内容从顶部往下流 */
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0; /* 防止被 main-content 压缩 */
+        }
+
+        /* 打印用的容器，默认隐藏 */
+        #printContainer {
+            display: none;
+            width: 100%; /* 在打印模式下占据整个宽度 */
+            height: auto;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* 打印时才可见，由 @media print 控制 */
+        }
+
+        /* 打印内容中的单个练习题页 */
+        .print-page {
+            width: 210mm; /* A4宽度 */
+            height: 297mm; /* A4高度 */
+            padding: 8mm 10mm; /* 打印边距 */
+            box-sizing: border-box;
+            background-color: white;
+            display: flex; /* 内部内容垂直排列 */
+            flex-direction: column;
+            
+            /* 关键：确保每份打印内容都从新的一页开始 */
+            page-break-after: always;
+        }
+        /* 最后一页不需要 page-break-after */
+        .print-page:last-child {
+            page-break-after: auto;
+        }
+
+        .sheet-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #333;
+            flex-shrink: 0;
+        }
+
+        .info-fields {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .info-field {
+            display: flex;
+            align-items: center;
+        }
+
+        .info-field span {
+            margin-right: 10px;
+        }
+
+        .info-field input[type="text"] {
+            border: none;
+            border-bottom: 1px solid #ccc;
+            padding: 5px 0;
+            width: 120px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        /* 题目网格 */
+        .problems-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 5列等宽 */
+            gap: 20px 15px; /* 行间距 20px, 列间距 15px */
+            flex-grow: 1; /* 占据剩余垂直空间 */
+            overflow: hidden; /* 防止题目网格自身产生滚动条 */
+        }
+
+        .problem-item {
+            display: flex;
+            align-items: center;
+            font-size: 18px;
+            white-space: nowrap; /* 防止题目换行 */
+            page-break-inside: avoid; /* 确保单个题目不会在打印时被截断 */
+        }
+
+        .problem-item input[type="text"] {
+            width: 55px; /* 答题框宽度 */
+            height: 30px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 0 8px;
+            font-size: 18px;
+            text-align: center;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease;
+        }
+
+        .problem-item input[type="text"]:focus {
+            border-color: #3baf7d;
+        }
+
+        /* 底部操作按钮 */
+        .floating-actions {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #3baf7d; /* 绿色背景 */
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            padding: 5px;
+            z-index: 1000;
+            flex-shrink: 0;
+        }
+
+        .floating-actions button {
+            background-color: transparent;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            margin: 0 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            transition: background-color 0.3s ease;
+        }
+
+        .floating-actions button:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .floating-actions button span {
+            margin-left: 8px;
+        }
+
+        /* 打印样式 - 覆盖所有缩放和隐藏滚动条的样式，强制使用物理单位 */
+        @media print {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important; /* 允许高度自适应，以便分页 */
+                background-color: white !important;
+                overflow: visible !important; /* 打印时显示所有内容，允许分页 */
+                display: block !important; /* 覆盖 flex */
+            }
+
+            /* 隐藏屏幕显示的内容和操作按钮 */
+            .header, .floating-actions, .main-content {
+                display: none !important;
+            }
+
+            /* 显示打印容器 */
+            #printContainer {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* 打印内容中的单个练习题页的样式覆盖 */
+            .print-page {
+                width: 210mm !important; /* 强制A4宽度 */
+                height: 297mm !important; /* 强制A4高度，内容会自动调整或分页 */
+                min-height: 297mm !important; /* 确保最小高度 */
+                box-shadow: none !important; /* 打印时去除阴影 */
+                border-radius: 0 !important; /* 打印时去除圆角 */
+                margin: 0 !important; /* 清除外边距 */
+                /* 打印时的上下左右内边距 */
+                padding: 8mm 10mm !important; /* 上下8mm，左右10mm */
+                box-sizing: border-box !important;
+                transform: none !important; /* 移除可能的缩放效果 */
+                display: block !important; /* 覆盖 flex 布局，让内容在打印时自然流淌 */
+            }
+
+            /* 打印时固定字体大小和间距，确保可读性 */
+            .print-page .sheet-title {
+                margin-top: 0 !important;
+                margin-bottom: 15px !important; /* 减小间距 */
+                font-size: 24px !important; /* 固定字体大小 */
+            }
+            .print-page .info-fields {
+                margin-top: 0 !important;
+                margin-bottom: 20px !important; /* 减小间距 */
+                font-size: 14px !important; /* 固定字体大小 */
+            }
+            .print-page .info-field span {
+                margin-right: 8px !important;
+            }
+            .print-page .info-field input[type="text"] {
+                width: 100px !important; /* 固定宽度 */
+                font-size: 14px !important;
+                padding: 3px 0 !important;
+                border-bottom: 1px solid #ccc !important;
+            }
+
+            .print-page .problems-grid {
+                gap: 12px 8px !important; /* 减小行间距和列间距 */
+                display: grid !important; /* 确保是网格布局 */
+                grid-template-columns: repeat(5, 1fr) !important; /* 5列 */
+            }
+            .print-page .problem-item {
+                font-size: 16px !important; /* 固定字体大小 */
+                margin: 0 !important; /* 移除可能的外边距 */
+                padding: 0 !important; /* 移除可能的内边距 */
+                page-break-inside: avoid !important; /* 确保单个题目不会被截断 */
+                white-space: nowrap !important; /* 打印时也确保不换行 */
+            }
+            .print-page .problem-item input[type="text"] {
+                width: 45px !important; /* 固定答题框宽度 */
+                height: 25px !important; /* 固定答题框高度 */
+                font-size: 16px !important;
+                padding: 0 5px !important;
+                border: 1px solid #ddd !important;
+                border-radius: 3px !important;
+            }
+        }
+    </style>
+    <!-- 引入 Remix Icon 图标库，用于打印等图标，如果不想引入可自行删除图标部分 -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <div class="left-section">
+            <div class="logo">
+                <span class="icon">✏️</span><span class="text">出题</span>
+            </div>
+            <nav class="nav-links">
+                <a href="#">数学</a>
+            </nav>
+        </div>
+        <!-- 移除了 <div class="right-section"> 元素 -->
+    </header>
+
+    <main class="main-content">
+        <div class="practice-sheet" id="practiceSheet">
+            <h1 class="sheet-title">表内乘法练习题 (100题)</h1>
+
+            <div class="info-fields">
+                <div class="info-field">
+                    <span>姓名</span>
+                    <input type="text">
+                </div>
+                <div class="info-field">
+                    <span>日期</span>
+                    <input type="text">
+                </div>
+                <div class="info-field">
+                    <span>用时</span>
+                    <input type="text">
+                </div>
+            </div>
+
+            <div class="problems-grid" id="problemsGrid">
+                <!-- 题目将通过 JavaScript 动态生成 -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 这是一个隐藏的容器，专门用于存放需要打印的页面内容 -->
+    <div id="printContainer"></div>
+
+    <div class="floating-actions">
+        <button id="printButton">
+            <i class="ri-printer-fill"></i>
+            <span>打印</span>
+        </button>
+        <button>
+            <i class="ri-download-fill"></i>
+            <span>下载</span>
+        </button>
+        <button>
+            <i class="ri-star-fill"></i>
+            <span>收藏</span>
+        </button>
+        <button>
+            <i class="ri-more-fill"></i>
+        </button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const problemsGrid = document.getElementById('problemsGrid'); // 屏幕显示用的网格
+            const printButton = document.getElementById('printButton');
+            const practiceSheet = document.getElementById('practiceSheet'); // 屏幕显示用的整张纸
+            const printContainer = document.getElementById('printContainer'); // 打印用的容器
+            const numberOfProblemsPerSheet = 100; // 每张练习题的题目数量
+
+            // 用于计算屏幕显示缩放的基准尺寸（基于 practice-sheet 原始设定的像素值）
+            const baseSheetWidth = 793; // 约 A4 宽度 @ 96dpi
+            const baseSheetHeight = 1122; // 约 A4 高度 @ 96dpi
+
+            function generateRandomMultiplicationProblem() {
+                const num1 = Math.floor(Math.random() * 9) + 1;
+                const num2 = Math.floor(Math.random() * 9) + 1;
+                return `${num1} × ${num2} = `;
+            }
+
+            // 填充指定网格的题目
+            function populateProblemsInGrid(targetGridElement) {
+                targetGridElement.innerHTML = ''; // 清空现有题目
+                for (let i = 0; i < numberOfProblemsPerSheet; i++) {
+                    const problemText = generateRandomMultiplicationProblem();
+                    const problemItem = document.createElement('div');
+                    problemItem.classList.add('problem-item');
+                    const problemSpan = document.createElement('span');
+                    problemSpan.textContent = problemText;
+                    const answerInput = document.createElement('input');
+                    answerInput.type = 'text';
+                    answerInput.setAttribute('aria-label', problemText + '答案');
+                    problemItem.appendChild(problemSpan);
+                    problemItem.appendChild(answerInput);
+                    targetGridElement.appendChild(problemItem);
+                }
+            }
+
+            // 调整屏幕显示时 practiceSheet 的缩放
+            function adjustSheetScale() {
+                const mainContent = document.querySelector('.main-content');
+                // 获取 mainContent 的可用空间
+                const availableWidth = mainContent.clientWidth - (parseFloat(getComputedStyle(mainContent).paddingLeft) + parseFloat(getComputedStyle(mainContent).paddingRight));
+                const availableHeight = mainContent.clientHeight - (parseFloat(getComputedStyle(mainContent).paddingTop) + parseFloat(getComputedStyle(mainContent).paddingBottom));
+
+                // 计算横向和纵向的缩放比例
+                const scaleX = availableWidth / baseSheetWidth;
+                const scaleY = availableHeight / baseSheetHeight;
+
+                // 取较小的缩放比例，以确保内容完全可见
+                const scaleFactor = Math.min(scaleX, scaleY);
+
+                // 应用缩放
+                practiceSheet.style.transform = `scale(${scaleFactor})`;
+            }
+
+            // 初始生成屏幕显示的题目
+            populateProblemsInGrid(problemsGrid);
+
+            // 初始调整屏幕显示的缩放
+            adjustSheetScale();
+
+            // 窗口大小改变时重新调整屏幕显示的缩放
+            window.addEventListener('resize', adjustSheetScale);
+
+            // 打印事件监听
+            printButton.addEventListener('click', () => {
+                const copiesToPrint = prompt("请输入要打印的份数 (每份题目都不一样):", "1");
+
+                if (copiesToPrint === null) { // 用户点击了取消
+                    return;
+                }
+
+                const numCopies = parseInt(copiesToPrint);
+
+                if (isNaN(numCopies) || numCopies <= 0) {
+                    alert("请输入一个有效的正整数！");
+                    return;
+                }
+
+                // 准备打印内容
+                printContainer.innerHTML = ''; // 清空之前可能存在的打印内容
+
+                for (let i = 0; i < numCopies; i++) {
+                    // 创建一个新的打印页容器
+                    const newPrintPage = document.createElement('div');
+                    newPrintPage.classList.add('print-page'); // 应用打印样式
+
+                    // 克隆标题和信息区域，这样每份都可以有自己的填写区
+                    const sheetTitle = document.createElement('h1');
+                    sheetTitle.classList.add('sheet-title');
+                    sheetTitle.textContent = `表内乘法练习题 (100题) - 第 ${i + 1} 份`; // 添加份数标识
+
+                    const infoFields = document.createElement('div');
+                    infoFields.classList.add('info-fields');
+                    infoFields.innerHTML = `
+                        <div class="info-field">
+                            <span>姓名</span>
+                            <input type="text">
+                        </div>
+                        <div class="info-field">
+                            <span>日期</span>
+                            <input type="text">
+                        </div>
+                        <div class="info-field">
+                            <span>用时</span>
+                            <input type="text">
+                        </div>
+                    `;
+
+                    const newProblemsGrid = document.createElement('div');
+                    newProblemsGrid.classList.add('problems-grid');
+
+                    // 为当前这份题目生成独特的乘法题
+                    populateProblemsInGrid(newProblemsGrid);
+
+                    newPrintPage.appendChild(sheetTitle);
+                    newPrintPage.appendChild(infoFields);
+                    newPrintPage.appendChild(newProblemsGrid);
+                    printContainer.appendChild(newPrintPage);
+                }
+
+                // 移除屏幕显示时的缩放，并准备打印
+                practiceSheet.style.transform = 'none'; // 确保屏幕显示的元素不影响打印计算
+                practiceSheet.style.display = 'none'; // 隐藏屏幕显示的元素
+                
+                // 打印完成后清理的逻辑
+                window.onafterprint = () => {
+                    printContainer.innerHTML = ''; // 清空打印内容
+                    practiceSheet.style.display = 'flex'; // 重新显示屏幕显示元素
+                    adjustSheetScale(); // 重新调整屏幕显示缩放
+                    window.onafterprint = null; // 清除事件，避免影响其他打印任务
+                };
+
+                // 调用打印功能
+                window.print();
+            });
+        });
+    </script>
+</body>
+</html>
